@@ -1,14 +1,16 @@
 <!-- //import boilerplate.ejs -->
 <% layout("/layouts/boilerplate") %>
+<!-- //calling msg after adding -->
 
-    <body>
+
+
         <br><br>
         <h3>All Listings</h3>
         <br>
         <div class="row row-cols-lg-3 row-cols-md-2 row-cols-sm-1">
             <% for(let list of allList){ %>
                 <a href="/listing/<%= list._id %>" class="list-link">
-                    <div class="card col ">
+                    <div class="card col listing_card">
                         <img src="<%= list.image.url %>" class="card-img-top" alt="listing image"
                             style="height: 20rem;">
                          <!-- //to make the effect of blurness -->
@@ -27,4 +29,3 @@
 
                 <% } %>
         </div>
-    </body>

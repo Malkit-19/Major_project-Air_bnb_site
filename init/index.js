@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 const initdata = require("./data.js");
-const Listing = require("../models/1st_listing.js");
+const Listing = require("../models/client_listing.js");
 
 //connecting to db
 main().then(()=>{

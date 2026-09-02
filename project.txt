@@ -66,3 +66,64 @@ Phase 1C of proj:-
 
 8. converting joi to middleware - convert joi to fns form
 
+
+Phase 2:
+
+Phase 2A:-
+
+1. make new model: reviews.
+				-comment
+				-rating
+				-createdat
+
+2. set up review form in show page
+3. submitting the form: post/listings/:id/review
+4. validate to review and show the review to ui-
+	i. do client side validation on show.ejs make thing require and add novalidate and invalid-feedback boostrap class
+	ii. do server side validation - joi schema
+									schema validate fnd
+									middleware to post req
+5. render new review in show.ejs - make .pooulate in shwo route in app.js
+6. style style to review- for that we will use card format
+7. add fns to delete the reviews - add delete btn to every review then the del req to server
+
+8. what if now listing is getting deleted the review for that list should delete from db
+   for this in listing.js make post middleware
+
+
+Phase 2B:-
+
+1. restructing the listings using app.rounter: 
+create routes folder in main folder
+major/routes/listings.js- copy listings routes to this file
+2. create routes folder in main folder
+major/routes/review.js- copy review routes to this file
+
+
+Phase 2C:-
+
+1. install npm i express-session. define session
+2. add cookei opt to session
+3. using flash: intall flash, require. purpose is to flash a msg when list is added. 
+then go to routes/listing.js add flash fns in create route then add middleware in app.js then go to views/index.ejs and use "success" keyword to extract the msg
+4. add bootstrap to stle the flash msg. now remove views/index.ejs and use "success" keyword to extract the msg and add to boilerplate code
+go to includes/flash.ejs
+5. define error flash for show.ejs
+
+
+Phase 2D:-
+
+1. authentication and athorization
+2. install passport lib
+npm i passport
+npm i passport-local
+npm i passport-local-mongoose
+2. create user model in model folder
+	-name
+	-pass
+	-email-id
+3. add configuration strategy for passport
+4. make signup user get /signup - route/user.js
+post /signup
+5. login page - get /login
+				post /login

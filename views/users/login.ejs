@@ -1,0 +1,24 @@
+<!-- //import boilerplate.ejs -->
+<% layout("/layouts/boilerplate") %>
+
+
+<div class="row mt-4">
+    <h4 class="col-6 offset-3">Login to WanderLust</h4>
+    <div class="col-6 offset-3">
+        <form action="/login" method="POST" class="needs-validation novalidate">
+            <div class="mb-3">
+                <label for="username" class="form-label">Username</label>
+                <input type="text" name="username" class="form-control" required id="username">
+                <div class="valid-feedback">Username</div>
+                <div class="invalid-feedback">Please enter a valid Username</div>
+            </div>
+            <div class="mb-3">
+                <label for="password" class="form-label">Password</label>
+                <input type="text" name="password" class="form-control" required id="password">
+                <div class="valid-feedback">Password</div>
+                <div class="invalid-feedback">Please enter a valid password</div>
+            </div>
+            <button class="btn btn-success">Login</button>
+        </form>
+    </div>
+</div>

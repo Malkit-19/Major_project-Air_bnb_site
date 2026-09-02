@@ -6,9 +6,18 @@ const port = 8080;
 const path = require("path");
 const methodOverride = require("method-override");
 const ejsMate = require("ejs-mate"); //help to create template for css
-const wrapAsync = require("./utils/wrapAsync.js"); //require wrapaysnc class
 const expressError = require("./utils/expressError.js"); //require custom express error
-const {listingSchema} = require("./schema.js"); 
+const session = require("express-session");
+const flash = require("connect-flash");
+const passport = require("passport");
+const localStrategy = require("passport-local");
+//user model
+const User = require("./models/user.js");
+
+//requring listing.js restructed version
+const listingsRouter = require("./routes/listings.js");
+const reviewsRouter = require("./routes/review.js")
+const userRouter = require("./routes/user.js");
 
 //setting view engine
 app.set("view engine", "ejs");
@@ -18,20 +27,45 @@ app.use(methodOverride("_method"));
 app.engine("ejs", ejsMate);
 app.use(express.static(path.join(__dirname, "/public")));
 
-const validatListing = (req, res, next) => {
-//validate the listing schema
-    let {error} = listingSchema.validate(req.body);
-    //extract error msg from details obj then join using comma
-    let errmsg = error.details.map((el)=> el.message.join(","));
-    if(error){
-        throw new expressError(404, errmsg);
-    }else{
-        next();
-    }
-}
+//define session 
+const sessionopt = {
+    secret: "mysupersecretcode",
+    resave: false,
+    saveUninitialized: true,
+    //add cookie opt
+    cookie:{
+        //set cookie expiry date: add date.now() + day in week * hr in day * min in hr * sec in min * milisec in each sec
+        expires: Date.now() + 7 * 24 * 60 * 60 * 1000,
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+        httpOnly: true, 
+    },
+};
 
-//requiring model -> listing.js
-const Listing = require("./models/1st_listing.js");
+// call sessionoptf
+app.use(session(sessionopt));
+//adding flash msg. add before defining the routes
+app.use(flash());
+
+//passport implementation always need session
+app.use(passport.initialize());
+app.use(passport.session());
+passport.use(new localStrategy(User.authenticate()));
+
+// for passport session support
+passport.serializeUser(User.serializeUser()); 
+passport.deserializeUser(User.deserializeUser());
+
+//adding middleware for flash
+app.use((req, res, next)=>{
+    res.locals.success = req.flash("success");
+    res.locals.error = req.flash("error");
+    next();
+});
+
+//using the listings.js in routes
+app.use("/listing", listingsRouter);
+app.use("/listing/:id/reviews", reviewsRouter);
+app.use("/", userRouter);
 
 //connecting to db
 main().then(()=>{
@@ -44,60 +78,6 @@ main().then(()=>{
 async function main() {
     await mongoose.connect("mongodb://127.0.0.1:27017/wanderlust");
 }
-
-//basic api
-app.get("/", (req, res)=>{
-    res.send("Working");
-});
-
-app.get("/listings", wrapAsync(async(req, res, next)=>{
-    const allList = await Listing.find({});
-    res.render("./listings/index.ejs", {allList});
-}));
-
-//create new route
-app.get("/listings/new", (req, res)=>{
-    res.render("./listings/new.ejs");
-});
-
-//call validateListing here - check 1st check the listing i.e schema validation then do rest of fns
-app.post("/listings", validatListing, wrapAsync(async (req, res, next) => {
-        let newlisting =  new Listing(req.body.listing);
-        await newlisting.save();
-        res.redirect("/listings");
-}));
-
-//edit route
-app.get("/listings/:id/edit", wrapAsync(async(req, res, next)=>{
-    let {id} = req.params; //accessing the id
-    const listing = await Listing.findById(id); //finding the list by id which is async error
-    res.render("./listings/edit.ejs", {listing});
-}));
-
-//update route
-app.put("/listings/:id", validatListing, wrapAsync(async(req, res, next)=>{
-    let {id} = req.params;
-    await Listing.findByIdAndUpdate(id, {...req.body.listing}); //deconstruct the listing obj
-    res.redirect(`/listing/${id}`);
-}));
-
-//show route
-app.get("/listing/:id", wrapAsync(async(req, res, next) => {
-    let {id} = req.params; //accessing the id
-    const listing = await Listing.findById(id); //finding the list by id
-    res.render("./listings/show.ejs", {listing});
-}));
-
-//delete route
-app.delete("/listings/:id" , wrapAsync(async(req, res, next)=>{
-    let {id} = req.params;
-    let deleteList = await Listing.findByIdAndDelete(id);
-    console.log(deleteList);
-    res.redirect("/listings");
-}));
-
-
-
 
 // app.get("/testlisting", async(req, res)=>{
 //     let sampleListing = new Listing({
@@ -113,7 +93,6 @@ app.delete("/listings/:id" , wrapAsync(async(req, res, next)=>{
 //     res.send("Success");
 // })
 
-
 //difine middleware in app.js then use try catch block for get request- it is done to handle error coming from database
 app.all("/*splat", (req, res, next) =>{
     next(new expressError(404, "Page Not Found!"));
@@ -123,7 +102,7 @@ app.all("/*splat", (req, res, next) =>{
 app.use((err, req, res, next)=>{
     //express error
     let {statusCode=500, message="Something went Wrong!"} = err;
-    res.status(statusCode).res.render("./listings/error.ejs", {err});
+    res.status(statusCode).render("./listings/error.ejs", {err});
     // res.status(statusCode).send(message);
 });
 
