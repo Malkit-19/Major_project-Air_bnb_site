@@ -7,15 +7,13 @@ dns.setServers([
 // the above code is because of dns error coming
 
 //require dotenv file
-if(process.env.NODE_ENV != "production"){
-    require("dotenv").config();
-}
+require("dotenv").config();
 
 //requiring credentails...
 const express = require("express");
 const app = express();
 const mongoose = require("mongoose");
-const port = 8080;
+const port = process.env.PORT || 8080;
 const path = require("path");
 const methodOverride = require("method-override");
 const ejsMate = require("ejs-mate"); //help to create template for css
@@ -42,6 +40,10 @@ app.engine("ejs", ejsMate);
 app.use(express.static(path.join(__dirname, "/public")));
 
 const dburl = process.env.ATLASDB_URL;//atlas url from env file
+
+if (!dburl) {
+    throw new Error("ATLASDB_URL is missing from environment variables");
+}
 
 // using connect-mongo
 const store = MongoStore.create({
@@ -99,12 +101,22 @@ app.use("/listing", listingsRouter);
 app.use("/listing/:id/reviews", reviewsRouter);
 app.use("/", userRouter);
 
+//home route
+app.get("/", (req, res)=>{
+    res.redirect("/listing");
+});
+
 //connecting to db
 main().then(()=>{
     console.log("connected to db");
+    
+    //connect to localhost 8080
+    app.listen(port, ()=>{
+        console.log("Server listening to port:", port);
+    });
 })
 .catch((err)=>{
-    console.log(err);
+    console.log("MongoDB connection error:", err);
 });
 
 async function main() {
@@ -136,9 +148,4 @@ app.use((err, req, res, next)=>{
     let {statusCode=500, message="Something went Wrong!"} = err;
     res.status(statusCode).render("./listings/error.ejs", {err});
     // res.status(statusCode).send(message);
-});
-
-//connect to localhost 8080
-app.listen(port, ()=>{
-    console.log("Server listening to port:", port);
 });
